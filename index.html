@@ -1,0 +1,196 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); }
+  #app { padding: 1.5rem 1rem; max-width: 520px; margin: 0 auto; }
+  h2 { font-size: 18px; font-weight: 500; color: var(--color-text-primary); text-align: center; margin-bottom: 4px; }
+  .subtitle { font-size: 13px; color: var(--color-text-secondary); text-align: center; margin-bottom: 1.5rem; }
+
+  .machine-wrap { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+
+  .gacha-svg-wrap { position: relative; width: 220px; height: 280px; }
+  .ball-exit { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); width: 36px; height: 36px; border-radius: 50%; background: #f5c842; opacity: 0; pointer-events: none; transition: none; }
+  .ball-exit.drop { animation: ballDrop 0.55s cubic-bezier(.4,0,.2,1) forwards; }
+
+  @keyframes ballDrop {
+    0%   { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+    60%  { opacity: 1; transform: translateX(-50%) translateY(28px) scale(1.08); }
+    80%  { opacity: 1; transform: translateX(-50%) translateY(22px) scale(0.94); }
+    100% { opacity: 0; transform: translateX(-50%) translateY(30px) scale(0.8); }
+  }
+
+  .handle-btn { cursor: pointer; transition: transform 0.15s; transform-origin: 0 50%; }
+  .handle-btn.spin { animation: spinHandle 0.5s ease-in-out; }
+  @keyframes spinHandle { 0%{transform:rotate(0deg)} 40%{transform:rotate(-35deg)} 70%{transform:rotate(10deg)} 100%{transform:rotate(0deg)} }
+
+  .spin-btn { padding: 10px 32px; font-size: 15px; font-weight: 500; color: var(--color-text-primary); background: var(--color-background-primary); border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-lg); cursor: pointer; transition: background 0.15s, transform 0.1s; }
+  .spin-btn:hover { background: var(--color-background-secondary); }
+  .spin-btn:active { transform: scale(0.97); }
+  .spin-btn:disabled { opacity: 0.4; cursor: default; transform: none; }
+
+  .counter { font-size: 12px; color: var(--color-text-tertiary); text-align: center; }
+
+  .card-wrap { perspective: 900px; width: 100%; max-width: 380px; margin: 0 auto; height: 220px; cursor: pointer; }
+  .card-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.55s cubic-bezier(.4,0,.2,1); }
+  .card-inner.flipped { transform: rotateY(180deg); }
+  .card-face { position: absolute; inset: 0; border-radius: var(--border-radius-lg); backface-visibility: hidden; -webkit-backface-visibility: hidden; padding: 1.25rem 1.5rem; display: flex; flex-direction: column; }
+  .card-front { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); align-items: center; justify-content: center; gap: 10px; }
+  .card-back { background: var(--color-background-secondary); border: 0.5px solid var(--color-border-tertiary); transform: rotateY(180deg); gap: 10px; justify-content: center; }
+
+  .emotion-category { font-size: 11px; font-weight: 500; padding: 3px 10px; border-radius: 999px; letter-spacing: 0.04em; text-transform: uppercase; }
+  .cat-positive { background: #EAF3DE; color: #3B6D11; }
+  .cat-negative { background: #FAECE7; color: #993C1D; }
+
+  .emotion-word { font-size: 28px; font-weight: 500; color: var(--color-text-primary); letter-spacing: -0.01em; }
+  .emotion-zh { font-size: 15px; color: var(--color-text-secondary); }
+  .flip-hint { font-size: 11px; color: var(--color-text-tertiary); margin-top: 6px; }
+
+  .back-label { font-size: 11px; font-weight: 500; color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.06em; }
+  .back-sentence-en { font-size: 14px; color: var(--color-text-primary); line-height: 1.5; }
+  .back-sentence-zh { font-size: 13px; color: var(--color-text-secondary); line-height: 1.5; }
+  .back-context { font-size: 12px; color: var(--color-text-secondary); background: var(--color-background-primary); border-radius: var(--border-radius-md); padding: 8px 10px; border: 0.5px solid var(--color-border-tertiary); line-height: 1.5; }
+  .divider { height: 0.5px; background: var(--color-border-tertiary); }
+
+  .card-appear { animation: cardIn 0.4s cubic-bezier(.4,0,.2,1) both; }
+  @keyframes cardIn { from { opacity:0; transform:translateY(18px) scale(0.97); } to { opacity:1; transform:none; } }
+</style>
+
+<div id="app">
+  <h2>情緒扭蛋機</h2>
+  <p class="subtitle">轉動把手，抽出情緒詞彙，點擊卡片翻面查看例句！</p>
+
+  <div class="machine-wrap">
+    <div class="gacha-svg-wrap">
+      <svg width="220" height="260" viewBox="0 0 220 260" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <clipPath id="bowl-clip">
+            <ellipse cx="110" cy="118" rx="64" ry="60"/>
+          </clipPath>
+        </defs>
+        <rect x="30" y="160" width="160" height="90" rx="10" fill="#D3D1C7"/>
+        <rect x="42" y="172" width="136" height="66" rx="6" fill="#B4B2A9"/>
+        <ellipse cx="110" cy="118" rx="72" ry="68" fill="#B5D4F4"/>
+        <ellipse cx="110" cy="118" rx="64" ry="60" fill="#E6F1FB"/>
+        <ellipse cx="82" cy="100" rx="14" ry="10" fill="white" opacity="0.5" transform="rotate(-20 82 100)"/>
+        <circle cx="94" cy="108" r="8" fill="#f5c842" opacity="0.9"/>
+        <circle cx="118" cy="120" r="10" fill="#F09595" opacity="0.85"/>
+        <circle cx="100" cy="126" r="7" fill="#9FE1CB" opacity="0.85"/>
+        <circle cx="122" cy="104" r="6" fill="#CEC BF6" opacity="0.85"/>
+        <ellipse cx="110" cy="178" rx="72" ry="12" fill="#B4B2A9"/>
+        <rect x="98" y="178" width="24" height="12" fill="#888780"/>
+        <rect x="86" y="190" width="48" height="18" rx="4" fill="#888780"/>
+        <rect x="96" y="208" width="28" height="8" rx="3" fill="#5F5E5A"/>
+        <g class="handle-btn" id="handle">
+          <line x1="190" y1="130" x2="205" y2="118" stroke="#5F5E5A" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="205" cy="115" r="8" fill="#D85A30"/>
+          <circle cx="205" cy="115" r="4" fill="#993C1D"/>
+        </g>
+      </svg>
+      <div class="ball-exit" id="ball"></div>
+    </div>
+
+    <button class="spin-btn" id="spinBtn" onclick="doSpin()">🎰 扭蛋！</button>
+    <div class="counter" id="counter"></div>
+  </div>
+
+  <div id="card-area" style="margin-top:1.5rem; display:none;">
+    <div class="card-wrap card-appear" id="cardWrap" onclick="flipCard()">
+      <div class="card-inner" id="cardInner">
+        <div class="card-face card-front" id="cardFront"></div>
+        <div class="card-face card-back" id="cardBack"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const EMOTIONS = [
+  { word:"absorbed", zh:"全神貫注", cat:"positive", en:"She was so absorbed in her book that she didn't hear the doorbell.", zhS:"她看書看得太入神，完全沒聽到門鈴聲。", ctx:"當你對某事深深投入、無法分心時使用。" },
+  { word:"adventurous", zh:"勇於冒險的", cat:"positive", en:"He felt adventurous and decided to try rock climbing for the first time.", zhS:"他感到熱血沸騰，決定第一次嘗試攀岩。", ctx:"面對新挑戰、想嘗試未知事物時的心情。" },
+  { word:"affectionate", zh:"深情的", cat:"positive", en:"She gave her grandmother an affectionate hug before leaving.", zhS:"她離開前溫柔地擁抱了祖母。", ctx:"對某人懷有溫暖關愛的感覺時使用。" },
+  { word:"amazed", zh:"驚嘆的", cat:"positive", en:"The children were amazed by the magician's tricks.", zhS:"孩子們被魔術師的把戲驚呆了。", ctx:"看到令人難以置信的事物時的強烈驚訝感。" },
+  { word:"calm", zh:"平靜的", cat:"positive", en:"After the storm passed, she felt completely calm sitting by the lake.", zhS:"風雨過後，她靜靜地坐在湖邊，感到無比平靜。", ctx:"內心安穩、沒有焦慮或激動情緒時使用。" },
+  { word:"curious", zh:"好奇的", cat:"positive", en:"He was curious about how the old clock worked inside.", zhS:"他很好奇那個舊時鐘內部是如何運作的。", ctx:"對某事物充滿探索欲、想要了解更多時。" },
+  { word:"delighted", zh:"欣喜的", cat:"positive", en:"She was delighted when she found out she got the job.", zhS:"當她得知自己錄取了那份工作時，喜出望外。", ctx:"因好事發生而感到非常開心時使用。" },
+  { word:"enthusiastic", zh:"熱情洋溢的", cat:"positive", en:"The students were enthusiastic about the science experiment.", zhS:"同學們對這次科學實驗充滿了熱情。", ctx:"對某事物懷有強烈興趣、積極投入時。" },
+  { word:"grateful", zh:"感激的", cat:"positive", en:"She felt grateful for all the help her friends had given her.", zhS:"她對朋友們的幫助深感感謝。", ctx:"收到他人善意或幫助後，心中充滿謝意時。" },
+  { word:"hopeful", zh:"充滿希望的", cat:"positive", en:"Despite the setback, he remained hopeful about the future.", zhS:"儘管遭遇挫折，他對未來仍充滿希望。", ctx:"相信好的事情即將到來、期待正向結果時。" },
+  { word:"joyful", zh:"快樂的", cat:"positive", en:"The children were joyful as they ran through the park.", zhS:"孩子們在公園裡奔跑，快樂無比。", ctx:"感受到深刻、真誠的幸福與喜悅時使用。" },
+  { word:"peaceful", zh:"寧靜的", cat:"positive", en:"She felt peaceful watching the sunset from the hilltop.", zhS:"她站在山頂望著夕陽，心中感到一片寧靜。", ctx:"身處安靜環境或內心沒有衝突時的感受。" },
+  { word:"proud", zh:"自豪的", cat:"positive", en:"He was proud of himself for finishing the marathon.", zhS:"他為自己完成了馬拉松而感到自豪。", ctx:"因完成有意義的事而對自己或他人感到驕傲。" },
+  { word:"relieved", zh:"如釋重負的", cat:"positive", en:"She was relieved when she heard the test results were fine.", zhS:"聽到檢查結果沒有問題，她鬆了一口氣。", ctx:"擔憂或緊張的情況解除後的輕鬆感。" },
+  { word:"thrilled", zh:"興奮不已的", cat:"positive", en:"He was thrilled to meet his favorite author in person.", zhS:"他親眼見到了最喜愛的作者，興奮得不得了。", ctx:"因某件非常棒的事情而感到極度開心時。" },
+  { word:"anxious", zh:"焦慮的", cat:"negative", en:"She felt anxious waiting for the exam results.", zhS:"她等待考試成績時感到十分焦慮。", ctx:"面對不確定的結果或未來感到擔心、緊張時。" },
+  { word:"frustrated", zh:"沮喪受挫的", cat:"negative", en:"He was frustrated because he couldn't solve the math problem.", zhS:"他因為無法解出數學題而感到很挫敗。", ctx:"努力嘗試卻無法達成目標時的不滿感受。" },
+  { word:"lonely", zh:"孤獨的", cat:"negative", en:"She felt lonely on the first day at her new school.", zhS:"她在新學校的第一天感到很孤單。", ctx:"缺乏連結感、感覺被他人忽視或遺忘時。" },
+  { word:"embarrassed", zh:"尷尬的", cat:"negative", en:"He was embarrassed when he tripped in front of everyone.", zhS:"他在眾人面前跌倒，感到非常尷尬。", ctx:"做了出糗的事、害怕被人評論或嘲笑時。" },
+  { word:"overwhelmed", zh:"不知所措的", cat:"negative", en:"She felt overwhelmed by all the homework she had to finish.", zhS:"面對一大堆功課，她感到完全不知所措。", ctx:"同時面臨太多事情或壓力，感到無力應付時。" },
+  { word:"disappointed", zh:"失望的", cat:"negative", en:"He was disappointed when his team lost the final game.", zhS:"他的隊伍在決賽中落敗，讓他感到很失望。", ctx:"期望未能實現、結果不如預期時的感受。" },
+  { word:"scared", zh:"害怕的", cat:"negative", en:"She was scared when she heard a loud noise in the dark.", zhS:"她在黑暗中聽到一聲巨響，嚇了一大跳。", ctx:"面對真實或想像中的威脅時感到恐懼。" },
+  { word:"jealous", zh:"嫉妒的", cat:"negative", en:"He felt jealous when his friend got a better grade.", zhS:"看到朋友成績比自己好，他感到有些嫉妒。", ctx:"認為別人擁有自己渴望的東西時出現的情緒。" },
+  { word:"bored", zh:"無聊的", cat:"negative", en:"She felt bored sitting through the long meeting.", zhS:"她在漫長的會議中坐著，感到十分無聊。", ctx:"沒有有趣的事情可做、缺乏刺激或投入感時。" },
+  { word:"guilty", zh:"內疚的", cat:"negative", en:"He felt guilty for forgetting his friend's birthday.", zhS:"他忘記了朋友的生日，心裡感到很內疚。", ctx:"做了讓自己或他人感到難過的事後的自責感。" },
+];
+
+let spinCount = 0;
+let current = null;
+
+function doSpin() {
+  const btn = document.getElementById('spinBtn');
+  btn.disabled = true;
+  const handle = document.getElementById('handle');
+  handle.classList.add('spin');
+  setTimeout(() => handle.classList.remove('spin'), 500);
+
+  const ball = document.getElementById('ball');
+  ball.classList.remove('drop');
+  void ball.offsetWidth;
+  ball.classList.add('drop');
+
+  current = EMOTIONS[Math.floor(Math.random() * EMOTIONS.length)];
+  spinCount++;
+
+  setTimeout(() => {
+    renderCard(current);
+    btn.disabled = false;
+    document.getElementById('counter').textContent = `已扭 ${spinCount} 次`;
+  }, 620);
+}
+
+function renderCard(e) {
+  const area = document.getElementById('card-area');
+  const wrap = document.getElementById('cardWrap');
+  const inner = document.getElementById('cardInner');
+  const front = document.getElementById('cardFront');
+  const back = document.getElementById('cardBack');
+  inner.classList.remove('flipped');
+  wrap.classList.remove('card-appear');
+  void wrap.offsetWidth;
+  wrap.classList.add('card-appear');
+
+  const catCls = e.cat === 'positive' ? 'cat-positive' : 'cat-negative';
+  const catLabel = e.cat === 'positive' ? 'Positive' : 'Negative';
+
+  front.innerHTML = `
+    <span class="emotion-category ${catCls}">${catLabel}</span>
+    <div class="emotion-word">${e.word}</div>
+    <div class="emotion-zh">${e.zh}</div>
+    <div class="flip-hint">點擊卡片查看例句 →</div>
+  `;
+
+  back.innerHTML = `
+    <div class="back-label">Example</div>
+    <div class="back-sentence-en">${e.en}</div>
+    <div class="back-sentence-zh">${e.zhS}</div>
+    <div class="divider"></div>
+    <div class="back-label">Context 使用情境</div>
+    <div class="back-context">${e.ctx}</div>
+  `;
+
+  area.style.display = 'block';
+}
+
+function flipCard() {
+  document.getElementById('cardInner').classList.toggle('flipped');
+}
+</script>
